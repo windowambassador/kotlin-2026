@@ -1,6 +1,7 @@
 package com.gorokhovgd.application
 
 import com.gorokhovgd.auth.domain.InvalidCredentialsException
+import com.gorokhovgd.auth.domain.ForbiddenException
 import com.gorokhovgd.auth.domain.LoginAlreadyTakenException
 import com.gorokhovgd.common.api.ApiError
 import com.gorokhovgd.common.domain.ValidationException
@@ -17,6 +18,9 @@ import kotlin.coroutines.cancellation.CancellationException
 
 fun Application.configureErrors() {
     install(StatusPages) {
+        exception<ForbiddenException> { call, _ ->
+            call.respond(HttpStatusCode.Forbidden, ApiError("FORBIDDEN", "Administrator role is required"))
+        }
         exception<LoginAlreadyTakenException> { call, _ ->
             call.respond(HttpStatusCode.Conflict, ApiError("LOGIN_ALREADY_TAKEN", "Login is already taken"))
         }

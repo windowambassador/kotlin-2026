@@ -3,7 +3,7 @@ package com.gorokhovgd.application
 
 import com.gorokhovgd.auth.api.authRoutes
 import com.gorokhovgd.auth.data.PostgresUserRepository
-import com.gorokhovgd.auth.data.UsersTable
+import com.gorokhovgd.auth.security.AdminBootstrapSettings
 import com.gorokhovgd.auth.security.BCryptPasswordHasher
 import com.gorokhovgd.auth.security.JwtSettings
 import com.gorokhovgd.auth.security.JwtTokenService
@@ -12,35 +12,37 @@ import com.gorokhovgd.infrastructure.database.DatabaseConnection
 import com.gorokhovgd.infrastructure.database.DatabaseSettings
 import com.gorokhovgd.tasks.api.taskRoutes
 import com.gorokhovgd.tasks.data.PostgresTaskRepository
-import com.gorokhovgd.tasks.data.TasksTable
 import com.gorokhovgd.tasks.service.TaskService
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
-import org.jetbrains.exposed.v1.jdbc.SchemaUtils
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import kotlinx.coroutines.runBlocking
 
 fun Application.module() {
     val tokens = JwtTokenService(JwtSettings.from(environment.config))
+    val admin = AdminBootstrapSettings.from(environment.config)
     val connection = DatabaseConnection.open(DatabaseSettings.from(environment.config))
     try {
-        transaction(connection.database) { SchemaUtils.create(TasksTable, UsersTable) }
+        initializeDatabaseSchema(connection.database)
         configureSerialization()
         configureErrors()
         configureRequestLogging()
 
         val users = PostgresUserRepository(connection.database)
         val authService = AuthService(users, BCryptPasswordHasher())
+        if (admin != null) {
+            runBlocking { authService.bootstrapAdmin(admin.login, admin.password) }
+        }
         val taskService = TaskService(PostgresTaskRepository(connection.database))
         configureAuthentication(tokens, users)
 
         routing {
             get("/") {
-                call.respond(mapOf("name" to "Task API", "checkpoint" to "KT3"))
+                call.respond(mapOf("name" to "Task API", "checkpoint" to "KT4 roles"))
             }
-            authRoutes(authService, tokens)
+            authRoutes(authService, tokens, JWT_AUTH)
             taskRoutes(taskService, JWT_AUTH)
             documentationRoutes()
         }

@@ -1,5 +1,6 @@
 package com.gorokhovgd.tasks.api
 
+import com.gorokhovgd.auth.api.requireAdmin
 import com.gorokhovgd.common.domain.ValidationException
 import com.gorokhovgd.tasks.domain.TaskStatus
 import com.gorokhovgd.tasks.service.TaskService
@@ -40,6 +41,7 @@ fun Route.taskRoutes(service: TaskService, authenticationProvider: String) {
                 call.respond(task.toResponse())
             }
             delete("/{id}") {
+                call.requireAdmin()
                 val id = parseTaskId(call.parameters["id"])
                 service.delete(id)
                 call.respond(HttpStatusCode.NoContent)
