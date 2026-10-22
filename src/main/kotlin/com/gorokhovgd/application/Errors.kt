@@ -1,5 +1,7 @@
 package com.gorokhovgd.application
 
+import com.gorokhovgd.auth.domain.InvalidCredentialsException
+import com.gorokhovgd.auth.domain.LoginAlreadyTakenException
 import com.gorokhovgd.common.api.ApiError
 import com.gorokhovgd.common.domain.ValidationException
 import com.gorokhovgd.tasks.domain.TaskNotFoundException
@@ -15,6 +17,12 @@ import kotlin.coroutines.cancellation.CancellationException
 
 fun Application.configureErrors() {
     install(StatusPages) {
+        exception<LoginAlreadyTakenException> { call, _ ->
+            call.respond(HttpStatusCode.Conflict, ApiError("LOGIN_ALREADY_TAKEN", "Login is already taken"))
+        }
+        exception<InvalidCredentialsException> { call, _ ->
+            call.respond(HttpStatusCode.Unauthorized, ApiError("INVALID_CREDENTIALS", "Invalid login or password"))
+        }
         exception<ValidationException> { call, cause ->
             call.respond(HttpStatusCode.BadRequest, ApiError("VALIDATION_ERROR", cause.message))
         }
